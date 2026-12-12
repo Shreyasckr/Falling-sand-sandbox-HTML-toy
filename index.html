@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07080f">
+<title>Sandbox</title>
+<style>
+  :root {
+    --ink: #07080f;
+    --panel: #0d0f1c;
+    --panel-hi: #141830;
+    --edge: rgba(150, 170, 255, 0.09);
+    --bone: #ece6d6;
+    --dim: #767b98;
+    --ember: #ff7a2e;
+    --coolant: #46c8ff;
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    height: 100vh;
+    height: 100dvh;
+    background:
+      radial-gradient(1100px 620px at 85% -15%, rgba(70, 200, 255, 0.07), transparent 60%),
+      radial-gradient(900px 520px at -15% 115%, rgba(255, 122, 46, 0.08), transparent 60%),
+      var(--ink);
+    color: var(--bone);
+    font: 13px/1.4 var(--ui);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ---------------- control panel ---------------- */
+  #panel {
+    width: 244px;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px 14px 14px;
+    background: linear-gradient(180deg, var(--panel-hi), var(--panel) 32%);
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #262c48 transparent;
+  }
+  .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #logo {
+    width: 164px;
+    height: 36px;
+    image-rendering: pixelated;
+    cursor: pointer;
+    filter: drop-shadow(0 0 10px rgba(255, 122, 46, 0.35));
+  }
+  h2 {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--dim);
+    margin-bottom: 10px;
+  }
+
+  .palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 5px; }
+  .sw {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--dim);
+    font: 500 9.5px/1 var(--ui);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 7px;
+    background-color: #05060c;
+    background-size: cover;
+    image-rendering: pixelated;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    transition: transform 0.12s, box-shadow 0.15s;
+    overflow: hidden;
+  }
+  .chip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.2), transparent 45%, rgba(0, 0, 0, 0.3));
+  }
+  .sw:hover .chip { transform: translateY(-1px) scale(1.05); }
+  .sw:hover { color: var(--bone); }
+  .sw.sel { color: #fff; }
+  .sw.sel .chip { box-shadow: 0 0 0 2px var(--c), 0 0 18px 1px var(--c); }
+  .info { margin-top: 10px; min-height: 34px; font-size: 12px; line-height: 1.45; color: var(--dim); }
+  .info b { color: var(--bone); font-weight: 600; }
+
+  .slider { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .slider output { min-width: 22px; text-align: right; color: var(--bone); font-weight: 600; }
+  input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 22px; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 4px;
+    background: linear-gradient(90deg, var(--bone) var(--p, 27%), #232842 var(--p, 27%));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%;
+    background: var(--bone); box-shadow: 0 0 0 4px rgba(236, 230, 214, 0.15);
+  }
+  input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: #232842; }
+  input[type=range]::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--bone); }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--bone); box-shadow: 0 0 0 4px rgba(236, 230, 214, 0.15); }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .row.three { grid-template-columns: repeat(3, 1fr); }
+  .row.four { grid-template-columns: repeat(4, 1fr); }
+  .row.four .btn { height: 36px; }
+  .row.four .btn svg { width: 16px; height: 16px; }
+  .quarter { font-weight: 700; font-size: 13px; letter-spacing: -0.02em; }
+  .row + .row { margin-top: 6px; }
+  .btn {
+    --g: var(--bone);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 8px;
+    color: var(--bone);
+    font: 500 12px/1 var(--ui);
+    background: linear-gradient(180deg, #171b2e, #111426);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 9px;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s, color 0.15s;
+  }
+  .btn svg { width: 14px; height: 14px; flex: 0 0 auto; }
+  .btn:hover { border-color: rgba(236, 230, 214, 0.28); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+  .btn.on {
+    color: #fff;
+    border-color: var(--g);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--g) 24%, #141830), #111426);
+    box-shadow: 0 0 16px -3px var(--g), inset 0 0 12px -7px var(--g);
+  }
+  .tool[data-tool=heat] { --g: var(--ember); }
+  .tool[data-tool=cool] { --g: var(--coolant); }
+  #slowBtn { --g: var(--coolant); }
+  #soundBtn { --g: var(--ember); }
+  #playBtn { --g: var(--ember); }
+
+  .grav {
+    width: 100%;
+    height: 50px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 650;
+    border-radius: 12px;
+    border-color: rgba(255, 122, 46, 0.55);
+    background:
+      linear-gradient(100deg, rgba(255, 122, 46, 0.22), rgba(70, 200, 255, 0.16)),
+      #10132a;
+    box-shadow: 0 0 26px -8px var(--ember), inset 0 0 22px -12px var(--ember);
+  }
+  .grav svg { width: 20px; height: 20px; transition: transform 0.6s cubic-bezier(0.5, -0.5, 0.3, 1.6); }
+  .grav.up svg { transform: rotate(180deg); }
+  .grav.up {
+    border-color: rgba(70, 200, 255, 0.6);
+    box-shadow: 0 0 26px -8px var(--coolant), inset 0 0 22px -12px var(--coolant);
+  }
+  .grav:hover { border-color: var(--ember); box-shadow: 0 0 34px -6px var(--ember), inset 0 0 22px -10px var(--ember); }
+  .grav.up:hover { border-color: var(--coolant); box-shadow: 0 0 34px -6px var(--coolant), inset 0 0 22px -10px var(--coolant); }
+
+  .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
+  .presets .btn { height: 30px; font-size: 11.5px; border-radius: 7px; }
+
+  .keys {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 8px;
+    font-size: 11px;
+    color: var(--dim);
+  }
+  kbd {
+    display: inline-block;
+    min-width: 18px;
+    padding: 2px 5px;
+    margin-right: 3px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom-width: 2px;
+    background: #12152a;
+    color: var(--bone);
+    font: 600 10px/1.2 var(--ui);
+    text-align: center;
+  }
+
+  :focus-visible { outline: 2px solid var(--coolant); outline-offset: 2px; }
+  .sw:focus-visible { outline: none; }
+  .sw:focus-visible .chip { outline: 2px solid var(--coolant); outline-offset: 2px; }
+
+  /* ---------------- stage ---------------- */
+  #stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid var(--edge);
+    background: radial-gradient(ellipse at 50% 30%, #0c1022 0%, #05060b 75%);
+    box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.65);
+  }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: none; }
+  #stage.jolt { animation: jolt 0.7s ease-out; }
+  @keyframes jolt {
+    0% { box-shadow: inset 0 0 0 2px rgba(255, 122, 46, 0.8), inset 0 0 120px rgba(255, 122, 46, 0.25); }
+    100% { box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.65); }
+  }
+  #flash { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #flash .band {
+    position: absolute; left: 0; right: 0; top: -45%; height: 45%; opacity: 0;
+    background: linear-gradient(180deg, transparent, rgba(255, 122, 46, 0.2) 40%, rgba(70, 200, 255, 0.2) 62%, transparent);
+  }
+  #flash.down .band { animation: sweepDown 0.75s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+  #flash.up .band { animation: sweepUp 0.75s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+  @keyframes sweepDown { from { transform: translateY(0); opacity: 1; } to { transform: translateY(330%); opacity: 0; } }
+  @keyframes sweepUp { from { transform: translateY(330%); opacity: 1; } to { transform: translateY(0); opacity: 0; } }
+  #gravArrow {
+    position: absolute; left: 50%; top: 50%; width: 128px; height: 128px; margin: -64px 0 0 -64px;
+    pointer-events: none; opacity: 0; color: var(--bone);
+    filter: drop-shadow(0 0 22px var(--ember));
+  }
+  #gravArrow svg { width: 100%; height: 100%; }
+  #gravArrow.flip svg { transform: rotate(180deg); }
+  #gravArrow.flip { filter: drop-shadow(0 0 22px var(--coolant)); }
+  #gravArrow.go { animation: arrowPop 0.95s ease-out forwards; }
+  @keyframes arrowPop {
+    0% { opacity: 0; transform: scale(0.6); }
+    18% { opacity: 0.9; transform: scale(1.05); }
+    100% { opacity: 0; transform: scale(1.3); }
+  }
+
+  #hud {
+    position: absolute; left: 20px; top: 16px;
+    display: flex; gap: 14px;
+    font-size: 11.5px; color: var(--dim);
+    pointer-events: none;
+    text-shadow: 0 1px 2px #000;
+  }
+  #hud b { color: var(--bone); font-weight: 600; }
+  #hud .warn b { color: #ffb347; }
+  #hud .bad b { color: #ff5a5a; }
+  #badges { position: absolute; right: 20px; top: 13px; display: flex; gap: 6px; pointer-events: none; }
+  .badge { display: none; padding: 4px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 600; border: 1px solid; }
+  .badge.show { display: block; }
+  .badge.paused { color: var(--ember); border-color: rgba(255, 122, 46, 0.5); background: rgba(255, 122, 46, 0.1); }
+  .badge.slow { color: var(--coolant); border-color: rgba(70, 200, 255, 0.5); background: rgba(70, 200, 255, 0.1); }
+  .badge.gup { color: var(--bone); border-color: rgba(236, 230, 214, 0.35); background: rgba(236, 230, 214, 0.08); }
+  #hint {
+    position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+    padding: 8px 14px; border-radius: 20px;
+    background: rgba(13, 15, 28, 0.8); border: 1px solid var(--edge);
+    color: var(--bone); font-size: 12.5px; white-space: nowrap;
+    pointer-events: none; transition: opacity 0.6s;
+  }
+  #hint.gone { opacity: 0; }
+  #toast {
+    position: absolute; left: 50%; bottom: 20px;
+    display: flex; align-items: center; gap: 12px;
+    padding: 7px 7px 7px 14px; border-radius: 12px;
+    background: rgba(13, 15, 28, 0.94); border: 1px solid var(--edge);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+    font-size: 12.5px; white-space: nowrap;
+    opacity: 0; transform: translate(-50%, 16px); pointer-events: none;
+    transition: opacity 0.22s, transform 0.22s;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #toast .btn { height: 28px; --g: var(--ember); border-color: rgba(255, 122, 46, 0.5); }
+
+  /* ---------------- small screens ---------------- */
+  @media (max-width: 820px) and (orientation: portrait) {
+    body { flex-direction: column-reverse; padding: 8px; gap: 8px; }
+    #panel { width: 100%; flex: 1 1 auto; min-height: 0; padding: 12px; gap: 16px; border-radius: 14px; }
+    #stage { flex: 0 0 auto; aspect-ratio: 200 / 130; max-height: 62dvh; border-radius: 14px; }
+    .palette { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px 5px; }
+    #logo { width: 123px; height: 27px; }
+    #hud { left: 12px; top: 10px; gap: 10px; font-size: 10.5px; }
+    #hud #simms { display: none; }
+    #badges { right: 12px; top: 8px; }
+  }
+  @media (max-height: 560px) and (orientation: landscape) {
+    body { padding: 8px; gap: 8px; }
+    #panel { width: 214px; gap: 14px; padding: 12px 10px; }
+    .sw { font-size: 9px; }
+  }
+  @media (hover: none), (max-height: 889px) { .keys { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    #flash, #gravArrow { display: none; }
+    #stage.jolt { animation: none; }
+    .grav svg { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<aside id="panel" aria-label="Controls">
+  <div class="brand">
+    <canvas id="logo" width="41" height="9" role="img" aria-label="Sandbox" title="Sandbox"></canvas>
+  </div>
+
+  <section class="mats">
+    <h2>Materials</h2>
+    <div id="palette" class="palette"></div>
+    <p id="info" class="info"></p>
+  </section>
+
+  <section>
+    <h2>Brush</h2>
+    <div class="slider">
+      <input type="range" id="brush" min="1" max="12" value="4" aria-label="Brush size in cells">
+      <output id="brushVal" for="brush">4</output>
+    </div>
+    <div class="row three">
+      <button class="btn tool" data-tool="erase" title="Eraser (E)">Eraser</button>
+      <button class="btn tool" data-tool="heat" title="Heat (H)">Heat</button>
+      <button class="btn tool" data-tool="cool" title="Cool (C)">Cool</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Simulation</h2>
+    <button id="gravBtn" class="btn grav" title="Flip gravity (G)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg>
+      <span>Flip gravity</span>
+    </button>
+    <div class="row four">
+      <button id="playBtn" class="btn"></button>
+      <button id="stepBtn" class="btn" title="Step one tick (.)" aria-label="Step one tick">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5l9 7-9 7z"/><rect x="16" y="5" width="2.6" height="14" rx="1"/></svg>
+      </button>
+      <button id="slowBtn" class="btn" title="Slow motion, quarter speed (M)" aria-label="Slow motion" aria-pressed="false"><span class="quarter">¼×</span></button>
+      <button id="soundBtn" class="btn"></button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Scenes</h2>
+    <div class="presets">
+      <button class="btn" data-preset="hourglass">Hourglass</button>
+      <button class="btn" data-preset="volcano">Volcano</button>
+      <button class="btn" data-preset="waterfall">Waterfall</button>
+      <button class="btn" data-preset="overgrown">Overgrown</button>
+      <button class="btn" data-preset="blank">Blank</button>
+    </div>
+    <div class="row">
+      <button id="clearBtn" class="btn" title="Clear the scene (undoable)">Clear</button>
+      <button id="undoBtn" class="btn" title="Undo (Z)" disabled>Undo</button>
+    </div>
+  </section>
+
+  <footer class="keys">
+    <div><kbd>Space</kbd>pause</div>
+    <div><kbd>G</kbd>gravity</div>
+    <div><kbd>.</kbd>step</div>
+    <div><kbd>Z</kbd>undo</div>
+    <div><kbd>[</kbd><kbd>]</kbd>brush</div>
+    <div>Right-drag erases</div>
+  </footer>
+</aside>
+
+<main id="stage">
+  <canvas id="view" aria-label="Falling sand canvas. Drag to pour the selected material."></canvas>
+  <div id="flash"><div class="band"></div></div>
+  <div id="gravArrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg></div>
+  <div id="hud"><span id="fps"></span><span id="cells"></span><span id="simms"></span></div>
+  <div id="badges">
+    <span id="bPaused" class="badge paused">Paused</span>
+    <span id="bSlow" class="badge slow">¼ speed</span>
+    <span id="bGrav" class="badge gup">Gravity up</span>
+  </div>
+  <div id="hint">Drag to pour. Right-drag erases.</div>
+  <div id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" class="btn">Undo</button></div>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   TUNING KNOBS — the numbers that change how it feels
+   ===================================================================== */
+const TUNE = {
+  sandSlope: 1,        // empty cells a grain needs below the diagonal before it slides.
+                       // 1 = about 45° piles, 2 = about 63°, 3 = about 72° (steeper)
+  waterSpread: 4,      // how many cells water scans sideways for a lower spot each tick (higher = levels faster)
+  waterRest: 60,       // sideways steps a liquid cell may wander before it settles (stops surface jitter)
+  lavaEvery: 3,        // lava moves only every Nth tick, so it crawls
+  sourceRate: 0.06,    // chance per tick that a Source cell fills each empty neighbour
+  ticksPerSecond: 60,
+  slowmo: 0.25,
+  maxTicksPerFrame: 2, // hard cap on simulation work per animation frame
+};
+
+const W = 200, H = 130, N = W * H;
+
+/* =====================================================================
+   MATERIALS
+   ===================================================================== */
+const EMPTY = 0, WALL = 1, SAND = 2, GUNPOWDER = 3, SALT = 4, ASH = 5, WATER = 6, OIL = 7,
+      LAVA = 8, ACID = 9, STONE = 10, WOOD = 11, GLASS = 12, ICE = 13, PLANT = 14,
+      FIRE = 15, SMOKE = 16, STEAM = 17, EMBER = 18, SOURCE = 19, VOID = 20;
+const NMAT = 21;
+const K_EMPTY = 0, K_SOLID = 1, K_POWDER = 2, K_LIQUID = 3, K_GAS = 4;
+
+const MATS = [];
+function def(id, name, rgb, kind, density, hint) {
+  MATS[id] = { id, name, rgb, kind, density, hint };
+}
+def(EMPTY,     'Empty',     [0, 0, 0],       K_EMPTY,  0,   '');
+def(WALL,      'Wall',      [78, 86, 116],   K_SOLID,  255, 'Indestructible. Build containers with it.');
+def(SAND,      'Sand',      [232, 188, 104], K_POWDER, 90,  'Piles up and slumps. Turns to glass in heat.');
+def(GUNPOWDER, 'Gunpowder', [70, 68, 82],    K_POWDER, 85,  'Pours like sand. Explodes near fire or lava.');
+def(SALT,      'Salt',      [236, 236, 244], K_POWDER, 88,  'Dissolves in water and tints it.');
+def(ASH,       'Ash',       [150, 144, 138], K_POWDER, 45,  'Light. Floats on water, then dissolves.');
+def(WATER,     'Water',     [36, 116, 252],  K_LIQUID, 50,  'Sloshes around and finds its level.');
+def(OIL,       'Oil',       [150, 92, 34],   K_LIQUID, 40,  'Floats on water. Burns hard.');
+def(LAVA,      'Lava',      [255, 96, 28],   K_LIQUID, 80,  'Crawls. Lights wood, boils water, cools to stone.');
+def(ACID,      'Acid',      [116, 240, 58],  K_LIQUID, 55,  'Eats almost anything except glass and wall.');
+def(STONE,     'Stone',     [120, 112, 108], K_SOLID,  255, 'Stays put. Lava melts it, very slowly.');
+def(WOOD,      'Wood',      [128, 80, 40],   K_SOLID,  255, 'Stays put. Catches fire.');
+def(GLASS,     'Glass',     [150, 220, 255], K_SOLID,  255, 'See-through. Acid can\'t touch it.');
+def(ICE,       'Ice',       [188, 232, 255], K_SOLID,  255, 'Melts near heat. Slowly freezes water.');
+def(PLANT,     'Plant',     [52, 204, 86],   K_SOLID,  255, 'Drinks water and grows vines. Burns.');
+def(FIRE,      'Fire',      [255, 140, 26],  K_GAS,    2,   'Rises, spreads and dies to smoke.');
+def(SMOKE,     'Smoke',     [108, 108, 124], K_GAS,    3,   'Drifts up and fades out.');
+def(STEAM,     'Steam',     [214, 228, 244], K_GAS,    1,   'Rises fast and rains back down.');
+def(EMBER,     'Ember',     [255, 220, 130], K_GAS,    2,   '');
+def(SOURCE,    'Source',    [255, 64, 214],  K_SOLID,  255, 'Touch it with a material and it makes more of it forever.');
+def(VOID,      'Void',      [44, 14, 74],    K_SOLID,  255, 'Swallows whatever touches it.');
+
+const KIND = new Uint8Array(NMAT), DENS = new Uint8Array(NMAT);
+MATS.forEach(m => { KIND[m.id] = m.kind; DENS[m.id] = m.density; });
+
+const PALETTE = [SAND, GUNPOWDER, SALT, ASH, WATER, OIL, LAVA, ACID, WALL, STONE, WOOD,
+                 GLASS, ICE, PLANT, FIRE, SMOKE, STEAM, SOURCE, VOID];
+
+/* =====================================================================
+   GRID STATE — flat typed arrays, one byte per cell, never per-cell objects
+   ===================================================================== */
+const grid  = new Uint8Array(N);  // material id
+const shade = new Uint8Array(N);  // colour jitter picked at spawn (255 = "salty" water tint)
+const life  = new Uint8Array(N);  // per-material scratch: lifetime, heat, moisture, rest counter
+const dir   = new Int8Array(N);   // liquids: preferred flow direction, -1 or +1
+const moved = new Uint8Array(N);  // 1 = this cell already moved this tick
+
+let gravity = 1;                  // +1 = down, -1 = up
+let tickCount = 0;
+let paused = false, slowmo = false;
+let shakeMs = 0;                  // remaining screen shake
+let booms = 0;                    // explosions since the last audio update
+
+const BURN = 128;                 // wood/plant: life >= BURN means "on fire"
+const PLANT_REACH = 18;           // cells of vine one sip of water can grow
+
+const NX4 = [1, -1, 0, 0], NY4 = [0, 0, 1, -1];
+const NX8 = [1, -1, 0, 0, 1, 1, -1, -1], NY8 = [0, 0, 1, -1, 1, -1, 1, -1];
+const rnd = Math.random;
+
+function inb(x, y) { return x >= 0 && x < W && y >= 0 && y < H; }
+// material at (x, y); outside the grid behaves like wall
+function at(x, y) { return inb(x, y) ? grid[y * W + x] : WALL; }
+
+function initLife(m) {
+  switch (m) {
+    case FIRE:  return 20 + (rnd() * 21 | 0);
+    case SMOKE: return 60 + (rnd() * 80 | 0);
+    case STEAM: return 90 + (rnd() * 110 | 0);
+    case EMBER: return 12 + (rnd() * 20 | 0);
+    default:    return 0;
+  }
+}
+function setCell(i, m) {
+  grid[i] = m;
+  shade[i] = rnd() * 255 | 0;
+  life[i] = initLife(m);
+  dir[i] = rnd() < 0.5 ? -1 : 1;
+  moved[i] = 1;
+}
+function swap(a, b) {
+  let t = grid[a]; grid[a] = grid[b]; grid[b] = t;
+  t = shade[a]; shade[a] = shade[b]; shade[b] = t;
+  t = life[a]; life[a] = life[b]; life[b] = t;
+  t = dir[a]; dir[a] = dir[b]; dir[b] = t;
+  moved[a] = 1; moved[b] = 1;
+}
+// can a falling material m move into a cell holding t?
+function canEnter(m, t) {
+  if (t === EMPTY) return true;
+  const k = KIND[t];
+  return (k === K_LIQUID || k === K_GAS) && DENS[t] < DENS[m];
+}
+function isBurning(i) { const m = grid[i]; return (m === WOOD || m === PLANT) && life[i] >= BURN; }
+function isHot(i) { const m = grid[i]; return m === FIRE || m === LAVA || isBurning(i); }
+function hotNeighbor(x, y) {
+  for (let k = 0; k < 4; k++) {
+    const nx = x + NX4[k], ny = y + NY4[k];
+    if (inb(nx, ny) && isHot(ny * W + nx)) return true;
+  }
+  return false;
+}
+// index of a random 4-neighbour holding material m, or -1
+function findNeighbor(x, y, m) {
+  const s = rnd() * 4 | 0;
+  for (let k = 0; k < 4; k++) {
+    const j = (s + k) & 3, nx = x + NX4[j], ny = y + NY4[j];
+    if (inb(nx, ny) && grid[ny * W + nx] === m) return ny * W + nx;
+  }
+  return -1;
+}
+
+/* =====================================================================
+   ONE SIMULATION TICK
+   Rows are swept against gravity (bottom-up when gravity is down) and the
+   moved[] flag stops a cell from being updated twice in one tick.
+   ===================================================================== */
+function tick() {
+  moved.fill(0);
+  tickCount++;
+  const g = gravity;
+  const flip = (tickCount & 1) === 1;       // alternate sweep direction to avoid a sideways bias
+  const yStart = g === 1 ? H - 1 : 0, yEnd = g === 1 ? -1 : H, yStep = -g;
+  for (let y = yStart; y !== yEnd; y += yStep) {
+    for (let k = 0; k < W; k++) {
+      const x = flip ? W - 1 - k : k;
+      const i = y * W + x;
+      const m = grid[i];
+      if (m === EMPTY || moved[i]) continue;
+      switch (m) {
+        case SAND: case GUNPOWDER: case SALT: case ASH: updatePowder(x, y, i, m); break;
+        case WATER: updateLiquid(x, y, i, WATER, TUNE.waterSpread); break;
+        case OIL:   updateLiquid(x, y, i, OIL, 3); break;
+        case ACID:  updateAcid(x, y, i); break;
+        case LAVA:  updateLava(x, y, i); break;
+        case FIRE:  updateFire(x, y, i); break;
+        case SMOKE: case STEAM: case EMBER: updateGas(x, y, i, m); break;
+        case WOOD: case PLANT: updateFlammable(x, y, i, m); break;
+        case ICE:    updateIce(x, y, i); break;
+        case SOURCE: updateSource(x, y, i); break;
+        case VOID:   updateVoid(x, y, i); break;
+        // WALL, STONE, GLASS never move
+      }
+    }
+  }
+}
+
+/* ---------- powders: sand, gunpowder, salt, ash ---------- */
+function updatePowder(x, y, i, m) {
+  if (m === GUNPOWDER) {
+    if (hotNeighbor(x, y) && rnd() < 0.6) { explode(x, y); return; }
+  } else if (m === SAND) {
+    if (hotNeighbor(x, y) && rnd() < 0.5) {
+      life[i]++;
+      if (life[i] > 70) { setCell(i, GLASS); return; }
+    }
+  } else {                                   // salt and ash dissolve in water
+    const w = findNeighbor(x, y, WATER);
+    if (w >= 0) {
+      life[i] += m === ASH ? 3 : 1;
+      if (life[i] > 45) { shade[w] = 255; setCell(i, EMPTY); return; }
+    }
+  }
+  movePowder(x, y, i, m);
+}
+function movePowder(x, y, i, m) {
+  const ny = y + gravity;
+  if (ny < 0 || ny >= H) return;
+  const b = ny * W + x, bm = grid[b];
+  if (canEnter(m, bm)) {
+    if (bm !== EMPTY && KIND[bm] === K_LIQUID && rnd() < 0.5) return;  // sinks slower through liquid
+    if (rnd() < 0.1) {                       // grains jostle as they fall, so streams fan out a little
+      const s = rnd() < 0.5 ? -1 : 1;
+      if (canSlide(x, y, s, m)) { swap(i, ny * W + x + s); return; }
+    }
+    swap(i, b);
+    return;
+  }
+  const leftOK = canSlide(x, y, -1, m), rightOK = canSlide(x, y, 1, m);
+  let s = 0;
+  if (leftOK && rightOK) s = rnd() < 0.5 ? -1 : 1;   // both open: coin flip, every tick
+  else if (leftOK) s = -1;
+  else if (rightOK) s = 1;
+  if (s !== 0) swap(i, ny * W + x + s);
+}
+function canSlide(x, y, s, m) {
+  const sx = x + s;
+  if (sx < 0 || sx >= W) return false;
+  if (!canEnter(m, grid[y * W + sx])) return false;   // no squeezing through corners
+  for (let d = 1; d <= TUNE.sandSlope; d++) {
+    const yy = y + gravity * d;
+    if (yy < 0 || yy >= H || !canEnter(m, grid[yy * W + sx])) return false;
+  }
+  return true;
+}
+
+/* ---------- liquids: water, oil, acid, lava ---------- */
+function updateLiquid(x, y, i, m, spread) {
+  const ny = y + gravity;
+  const rests = m !== LAVA;                 // lava uses life[] as its heat instead of a rest counter
+  let d = dir[i];
+  if (d === 0) d = dir[i] = rnd() < 0.5 ? -1 : 1;
+  if (ny >= 0 && ny < H) {
+    // 1. fall, drifting a little in the flow direction so pours and waterfalls arc out
+    const b = ny * W + x;
+    if (canEnter(m, grid[b])) {
+      let t = b;
+      const sx = x + d;
+      if (rnd() < 0.15 && sx >= 0 && sx < W && canEnter(m, grid[y * W + sx]) && canEnter(m, grid[ny * W + sx])) t = ny * W + sx;
+      swap(i, t);
+      if (rests) life[t] = 0;
+      return;
+    }
+    // 2. scan sideways (preferred side first) for a lower open cell and hop into it
+    for (let pass = 0; pass < 2; pass++) {
+      const s = pass === 0 ? d : -d;
+      for (let k = 1; k <= spread; k++) {
+        const nx = x + s * k;
+        if (nx < 0 || nx >= W) break;
+        const sm = grid[y * W + nx];
+        if (sm !== EMPTY && KIND[sm] !== K_GAS) break;
+        const t = ny * W + nx;
+        if (canEnter(m, grid[t])) { swap(i, t); dir[t] = s; if (rests) life[t] = 0; return; }
+      }
+    }
+  }
+  // 3. nowhere lower: run sideways (up to `spread` cells) for a while, then settle
+  if (rests && life[i] >= TUNE.waterRest) return;
+  let run = 0;
+  while (run < spread) {
+    const nx = x + d * (run + 1);
+    if (nx < 0 || nx >= W) break;
+    const tm = grid[y * W + nx];
+    if (tm !== EMPTY && KIND[tm] !== K_GAS) break;
+    run++;
+  }
+  if (run > 0) {
+    if (rests) life[i]++;
+    swap(i, y * W + x + d * run);
+    return;
+  }
+  dir[i] = -d;                              // blocked: turn around
+}
+
+function updateAcid(x, y, i) {
+  const s = rnd() * 4 | 0;
+  for (let k = 0; k < 4; k++) {
+    const j = (s + k) & 3, nx = x + NX4[j], ny = y + NY4[j];
+    if (!inb(nx, ny)) continue;
+    const n = ny * W + nx, nm = grid[n];
+    if (nm === EMPTY || nm === ACID || nm === WALL || nm === GLASS || nm === SOURCE || nm === VOID || KIND[nm] === K_GAS) continue;
+    if (rnd() < 0.1) {
+      setCell(n, EMPTY);
+      setCell(i, rnd() < 0.35 ? SMOKE : EMPTY);
+      return;
+    }
+  }
+  updateLiquid(x, y, i, ACID, 3);
+}
+
+function updateLava(x, y, i) {
+  let exposure = 0;                          // how much cool stuff is touching this cell
+  for (let k = 0; k < 4; k++) {
+    const nx = x + NX4[k], ny = y + NY4[k];
+    if (!inb(nx, ny)) { exposure += 0.5; continue; }
+    const n = ny * W + nx, nm = grid[n];
+    switch (nm) {
+      case WATER: setCell(n, STEAM); setCell(i, STONE); return;
+      case ICE: if (rnd() < 0.2) setCell(n, WATER); exposure += 2; break;
+      case WOOD: case PLANT: if (life[n] < BURN && rnd() < 0.08) life[n] = BURN; break;
+      case OIL: if (rnd() < 0.2) setCell(n, FIRE); break;
+      case STONE: if (rnd() < 0.00015) setCell(n, LAVA); exposure += 0.5; break;
+      case LAVA: break;
+      case FIRE: life[i] = life[i] > 20 ? life[i] - 20 : 0; break;
+      case EMPTY:
+        exposure += 1;
+        if (ny === y - gravity && rnd() < 0.002) setCell(n, rnd() < 0.6 ? EMBER : SMOKE);
+        break;
+      default: exposure += KIND[nm] === K_GAS ? 1 : 0.5;
+    }
+  }
+  if (exposure > 0 && rnd() < exposure * 0.05) {
+    if (life[i] >= 250) { setCell(i, STONE); return; }
+    life[i]++;
+  }
+  if (tickCount % TUNE.lavaEvery === 0) updateLiquid(x, y, i, LAVA, 2);
+}
+
+/* ---------- fire and gases ---------- */
+function updateFire(x, y, i) {
+  if (life[i] === 0) { setCell(i, rnd() < 0.35 ? SMOKE : EMPTY); return; }
+  life[i]--;
+  for (let k = 0; k < 8; k++) {
+    const nx = x + NX8[k], ny = y + NY8[k];
+    if (!inb(nx, ny)) continue;
+    const n = ny * W + nx, nm = grid[n];
+    if (nm === WATER) {
+      if (rnd() < 0.15) setCell(n, STEAM);
+      setCell(i, rnd() < 0.5 ? SMOKE : EMPTY);
+      return;
+    }
+    if (nm === WOOD) { if (life[n] < BURN && rnd() < 0.03) life[n] = BURN; }
+    else if (nm === PLANT) { if (life[n] < BURN && rnd() < 0.06) life[n] = BURN; }
+    else if (nm === OIL) { if (rnd() < 0.12) { setCell(n, FIRE); life[n] += 20; } }
+    else if (nm === ICE) { if (rnd() < 0.05) setCell(n, WATER); }
+    else if (nm === GUNPOWDER) { if (rnd() < 0.5) { explode(nx, ny); return; } }
+  }
+  const uy = y - gravity;
+  if (rnd() < 0.012 && uy >= 0 && uy < H && grid[uy * W + x] === EMPTY) setCell(uy * W + x, EMBER);
+  if (rnd() < 0.55 && uy >= 0 && uy < H) {
+    const nx = x + (rnd() * 3 | 0) - 1;
+    if (nx >= 0 && nx < W && grid[uy * W + nx] === EMPTY) { swap(i, uy * W + nx); return; }
+  }
+  if (rnd() < 0.2) {
+    const nx = x + (rnd() < 0.5 ? -1 : 1);
+    if (nx >= 0 && nx < W && grid[y * W + nx] === EMPTY) swap(i, y * W + nx);
+  }
+}
+
+function gasCanMoveInto(m, t) {
+  if (t === EMPTY) return true;
+  return (m === STEAM || m === SMOKE) && KIND[t] === K_LIQUID;   // bubbles up through liquids
+}
+function updateGas(x, y, i, m) {
+  if (life[i] === 0) {
+    setCell(i, m === STEAM && rnd() < 0.6 ? WATER : EMPTY);   // steam rains back down
+    return;
+  }
+  life[i]--;
+  const uy = y - gravity;
+  const blocked = uy < 0 || uy >= H;
+  if (m === STEAM) {
+    const um = blocked ? WALL : grid[uy * W + x];
+    if ((KIND[um] === K_SOLID || KIND[um] === K_POWDER) && rnd() < 0.02) { setCell(i, WATER); return; }
+  }
+  const rise = m === STEAM ? 0.9 : m === EMBER ? 0.85 : 0.55;
+  if (!blocked && rnd() < rise) {
+    const nx = x + (rnd() < 0.5 ? 0 : (rnd() < 0.5 ? -1 : 1));
+    if (nx >= 0 && nx < W && gasCanMoveInto(m, grid[uy * W + nx])) { swap(i, uy * W + nx); return; }
+    if (gasCanMoveInto(m, grid[uy * W + x])) { swap(i, uy * W + x); return; }
+  }
+  if (rnd() < 0.5) {
+    const nx = x + (rnd() < 0.5 ? -1 : 1);
+    if (nx >= 0 && nx < W && grid[y * W + nx] === EMPTY) swap(i, y * W + nx);
+  }
+}
+
+/* ---------- wood and plant ---------- */
+function updateFlammable(x, y, i, m) {
+  if (life[i] >= BURN) { burn(x, y, i, m); return; }
+  for (let k = 0; k < 4; k++) {
+    const nx = x + NX4[k], ny = y + NY4[k];
+    if (!inb(nx, ny)) continue;
+    const n = ny * W + nx, nm = grid[n];
+    if ((nm === LAVA && rnd() < 0.08) || (isBurning(n) && rnd() < (m === PLANT ? 0.03 : 0.012))) {
+      life[i] = BURN;
+      return;
+    }
+  }
+  if (m === PLANT) growPlant(x, y, i);
+}
+function burn(x, y, i, m) {
+  const w = findNeighbor(x, y, WATER);
+  if (w >= 0 && rnd() < 0.25) { life[i] = 0; if (rnd() < 0.4) setCell(w, STEAM); return; }
+  if (rnd() < 0.75) { const v = life[i] + (m === PLANT ? 4 : 1); life[i] = v > 255 ? 255 : v; }
+  if (rnd() < 0.14) {                        // lick flames into open air, mostly upward
+    let nx = x, ny = y - gravity;
+    if (rnd() < 0.4) { const k = rnd() * 8 | 0; nx = x + NX8[k]; ny = y + NY8[k]; }
+    if (inb(nx, ny) && grid[ny * W + nx] === EMPTY) setCell(ny * W + nx, FIRE);
+  }
+  if (life[i] >= 255) {
+    if (rnd() < 0.3) setCell(i, ASH);
+    else { setCell(i, FIRE); life[i] = 25 + (rnd() * 25 | 0); }
+  }
+}
+// neighbour order for passing water along a vine: the three "upward" cells first
+const PASS_ORDER_DOWN = [3, 5, 7, 0, 1, 2, 4, 6], PASS_ORDER_UP = [2, 4, 6, 0, 1, 3, 5, 7];
+function plantNeighbors(x, y) {
+  let c = 0;
+  for (let k = 0; k < 8; k++) if (at(x + NX8[k], y + NY8[k]) === PLANT) c++;
+  return c;
+}
+function hasSupport(x, y) {                  // something solid nearby for a vine to cling to
+  for (let k = 0; k < 8; k++) {
+    const m = at(x + NX8[k], y + NY8[k]);
+    if (m !== EMPTY && m !== PLANT && KIND[m] !== K_GAS && KIND[m] !== K_LIQUID) return true;
+  }
+  return false;
+}
+function growPlant(x, y, i) {
+  const moist = life[i];
+  if (moist === 0) {                         // drink: swap one water cell for a packet of growth
+    if (rnd() < 0.04) {
+      const w = findNeighbor(x, y, WATER);
+      if (w >= 0) { setCell(w, EMPTY); life[i] = PLANT_REACH; }
+    }
+    return;
+  }
+  if (rnd() > 0.12) return;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const k = rnd() * 8 | 0;
+    if (NY8[k] === gravity && rnd() < 0.8) continue;   // mostly grow upward
+    const nx = x + NX8[k], ny = y + NY8[k];
+    if (!inb(nx, ny)) continue;
+    const t = ny * W + nx;
+    if (grid[t] !== EMPTY || plantNeighbors(nx, ny) > 2) continue;   // keep tendrils thin
+    if (!hasSupport(nx, ny) && (attempt < 3 || rnd() < 0.6)) continue;    // cling to surfaces, sometimes reach into open air
+    setCell(t, PLANT);
+    life[t] = moist - 1;
+    life[i] = 0;
+    return;
+  }
+  // no room here: hand the water up the vine to a neighbouring plant cell
+  const order = gravity === 1 ? PASS_ORDER_DOWN : PASS_ORDER_UP, r = rnd() * 3 | 0;
+  for (let k = 0; k < 8; k++) {
+    const j = order[k < 3 ? (k + r) % 3 : k], nx = x + NX8[j], ny = y + NY8[j];
+    if (!inb(nx, ny)) continue;
+    const t = ny * W + nx;
+    if (grid[t] === PLANT && life[t] === 0) { life[t] = moist; life[i] = 0; return; }
+  }
+}
+
+/* ---------- ice, source, void ---------- */
+function updateIce(x, y, i) {
+  for (let k = 0; k < 4; k++) {
+    const nx = x + NX4[k], ny = y + NY4[k];
+    if (inb(nx, ny) && isHot(ny * W + nx) && rnd() < 0.15) { setCell(i, WATER); return; }
+  }
+  if (rnd() < 0.008) {
+    const w = findNeighbor(x, y, WATER);
+    if (w >= 0) setCell(w, ICE);
+  }
+}
+function updateSource(x, y, i) {
+  const m = life[i];
+  if (m === 0) {                             // not set yet: copy the first non-solid thing that touches it
+    for (let k = 0; k < 4; k++) {
+      const nm = at(x + NX4[k], y + NY4[k]);
+      if (nm !== EMPTY && nm !== EMBER && KIND[nm] !== K_SOLID) { life[i] = nm; return; }
+    }
+    return;
+  }
+  for (let k = 0; k < 4; k++) {
+    const nx = x + NX4[k], ny = y + NY4[k];
+    if (!inb(nx, ny)) continue;
+    const t = ny * W + nx;
+    if (grid[t] === EMPTY && rnd() < TUNE.sourceRate) setCell(t, m);
+  }
+}
+function updateVoid(x, y, i) {
+  for (let k = 0; k < 4; k++) {
+    const nx = x + NX4[k], ny = y + NY4[k];
+    if (!inb(nx, ny)) continue;
+    const t = ny * W + nx, nm = grid[t];
+    if (nm !== EMPTY && nm !== WALL && nm !== VOID && nm !== SOURCE) setCell(t, EMPTY);
+  }
+}
+
+/* ---------- explosions ---------- */
+function explode(cx, cy) {
+  const R = 4;
+  for (let dy = -R; dy <= R; dy++) {
+    for (let dx = -R; dx <= R; dx++) {
+      if (dx * dx + dy * dy > R * R) continue;
+      const x = cx + dx, y = cy + dy;
+      if (!inb(x, y)) continue;
+      const t = y * W + x, m = grid[t];
+      if (m === GUNPOWDER || m === EMPTY || KIND[m] === K_GAS) {
+        if (m !== EMPTY || rnd() < 0.75) { setCell(t, FIRE); life[t] = 6 + (rnd() * 14 | 0); }
+      } else if ((m === WOOD || m === PLANT) && life[t] < BURN) life[t] = BURN;
+      else if (m === OIL) setCell(t, FIRE);
+      else if (m === ICE) setCell(t, WATER);
+    }
+  }
+  for (let k = 0; k < 3; k++) {
+    const x = cx + (rnd() * 9 | 0) - 4, y = cy - gravity * (2 + (rnd() * 4 | 0));
+    if (inb(x, y) && grid[y * W + x] === EMPTY) setCell(y * W + x, EMBER);
+  }
+  shakeMs = 150;
+  booms++;
+}
+
+/* ---------- heat and cool brushes ---------- */
+function heatCell(t) {
+  switch (grid[t]) {
+    case ICE: setCell(t, WATER); break;
+    case WATER: if (rnd() < 0.12) setCell(t, STEAM); break;
+    case SAND: life[t] = Math.min(255, life[t] + 6); if (life[t] > 70) setCell(t, GLASS); break;
+    case WOOD: case PLANT: if (life[t] < BURN) life[t] = BURN; break;
+    case OIL: setCell(t, FIRE); break;
+    case GUNPOWDER: explode(t % W, (t / W) | 0); break;
+    case LAVA: life[t] = 0; break;
+    case STONE: if (rnd() < 0.01) setCell(t, LAVA); break;
+    case FIRE: life[t] = Math.min(255, life[t] + 4); break;
+    case EMPTY: if (rnd() < 0.01) setCell(t, EMBER); break;
+  }
+}
+function coolCell(t) {
+  switch (grid[t]) {
+    case LAVA: life[t] = Math.min(255, life[t] + 25); if (life[t] >= 250) setCell(t, STONE); break;
+    case FIRE: setCell(t, rnd() < 0.5 ? SMOKE : EMPTY); break;
+    case WOOD: case PLANT: if (life[t] >= BURN) life[t] = 0; break;
+    case WATER: if (rnd() < 0.04) setCell(t, ICE); break;
+    case STEAM: setCell(t, WATER); break;
+  }
+}
+
+/* =====================================================================
+   PRESET SCENES
+   ===================================================================== */
+function clearGrid() { grid.fill(0); shade.fill(0); life.fill(0); dir.fill(0); }
+function put(x, y, m) { if (inb(x, y)) setCell(y * W + x, m); }
+function rect(x0, y0, x1, y1, m) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(x, y, m); }
+function disc(cx, cy, r, m) { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) put(cx + x, cy + y, m); }
+function fillEmpty(x0, y0, x1, y1, m) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inb(x, y) && grid[y * W + x] === EMPTY) put(x, y, m);
+}
+function surfaceY(x) { let y = 0; while (y < H && grid[y * W + x] === EMPTY) y++; return y; }
+
+const PRESETS = {
+  hourglass() {
+    const cx = 100, top = 12, neck = 66, bot = 122;
+    const half = y => {
+      const t = y <= neck ? (neck - y) / (neck - top) : (y - neck) / (bot - neck);
+      return Math.round(1 + 40 * (0.55 * t + 0.45 * Math.sin(t * Math.PI / 2)));
+    };
+    for (let y = top; y <= bot; y++) {
+      const hw = half(y);
+      for (let k = 1; k <= 3; k++) { put(cx - hw - k, y, GLASS); put(cx + hw + k, y, GLASS); }
+    }
+    rect(cx - 52, top - 5, cx + 52, top - 1, WALL);
+    rect(cx - 52, bot + 1, cx + 52, bot + 5, WALL);
+    rect(cx - 52, top, cx - 49, bot, WALL);
+    rect(cx + 49, top, cx + 52, bot, WALL);
+    for (let y = top + 7; y < neck; y++) { const hw = half(y); for (let x = cx - hw; x <= cx + hw; x++) put(x, y, SAND); }
+    for (let y = neck + 2; y < neck + 30; y += 3) put(cx, y, SAND);
+  },
+
+  volcano() {
+    const cx = 100, peak = 50;
+    for (let y = peak; y < H; y++) {
+      const hw = 7 + (y - peak) * 0.8;
+      const wl = Math.sin(y * 0.37) * 1.5 + Math.sin(y * 0.13 + 2) * 2;
+      const wr = Math.sin(y * 0.29 + 1) * 1.5 + Math.sin(y * 0.11) * 2;
+      for (let x = Math.round(cx - hw - wl); x <= Math.round(cx + hw + wr); x++) put(x, y, STONE);
+    }
+    disc(cx, 108, 12, LAVA);                  // magma chamber
+    rect(cx - 4, peak, cx + 4, 108, LAVA);    // vent
+    disc(cx, peak - 4, 9, LAVA);              // a bulge over the rim so it pours
+    const tree = x => {
+      const y = surfaceY(x);
+      rect(x, y - 9, x + 1, y - 1, WOOD);
+      disc(x, y - 13, 4, PLANT);
+      disc(x + 2, y - 11, 3, PLANT);
+    };
+    tree(cx - 30); tree(cx + 31); tree(cx - 45); tree(cx + 44);
+    const hut = x0 => {                        // a stilt hut standing in the water
+      rect(x0 + 3, 100, x0 + 5, H - 1, WOOD);
+      rect(x0 + 17, 100, x0 + 19, H - 1, WOOD);
+      rect(x0, 98, x0 + 22, 99, WOOD);
+      rect(x0 + 3, 88, x0 + 4, 97, WOOD);
+      rect(x0 + 18, 88, x0 + 19, 97, WOOD);
+      for (let k = 0; k < 8; k++) rect(x0 + 1 + k, 87 - k, x0 + 21 - k, 87 - k, WOOD);
+    };
+    hut(8); hut(170);
+    fillEmpty(0, 108, W - 1, H - 1, WATER);
+  },
+
+  waterfall() {
+    rect(0, 40, 57, 43, STONE);               // reservoir floor
+    for (let x = 58; x <= 76; x++) { const top = 40 + ((x - 58) / 3 | 0); rect(x, top, x, top + 3, STONE); }   // ledge tilts toward its edge
+    rect(58, 14, 61, 32, STONE);              // reservoir lip; the gap below it is the sluice
+    fillEmpty(0, 18, 57, 39, WATER);
+    put(4, 8, SOURCE); life[8 * W + 4] = WATER;   // a spring keeps the reservoir topped up
+    for (let x = 66; x <= 114; x++) { const top = 74 + ((x - 66) / 7 | 0); rect(x, top, x, top + 3, STONE); }   // lower ledge, tilted
+    rect(66, 64, 68, 73, STONE);
+    rect(98, 82, 100, H - 1, STONE);          // basin
+    rect(184, 88, 186, H - 1, STONE);         // lower right rim: overflow goes that way
+    rect(101, 126, 183, H - 1, STONE);
+    fillEmpty(101, 117, 183, 125, WATER);
+    fillEmpty(101, 112, 183, 116, OIL);
+    rect(190, H - 2, W - 1, H - 1, VOID);     // drain for the overflow
+  },
+
+  overgrown() {
+    const x0 = 64, x1 = 136, top = 48;
+    rect(x0, top, x1, H - 1, STONE);
+    for (let x = x0; x <= x1 - 5; x += 12) rect(x, top - 6, x + 5, top - 1, STONE);
+    rect(78, 66, 88, 80, EMPTY); disc(83, 66, 5, EMPTY);
+    rect(112, 66, 122, 80, EMPTY); disc(117, 66, 5, EMPTY);
+    rect(94, 100, 106, H - 1, EMPTY); disc(100, 100, 6, EMPTY);
+    rect(6, 106, 8, H - 1, STONE);
+    rect(192, 106, 194, H - 1, STONE);
+    fillEmpty(9, 112, 63, H - 1, WATER);
+    fillEmpty(137, 112, 191, H - 1, WATER);
+    [[63, 111], [62, 111], [9, 111], [10, 111], [137, 111], [138, 111],
+     [191, 111], [190, 111], [34, 111], [164, 111]].forEach(([x, y]) => put(x, y, PLANT));
+  },
+
+  blank() {},
+};
+const PRESET_NAMES = { hourglass: 'Hourglass', volcano: 'Volcano', waterfall: 'Waterfall', overgrown: 'Overgrown', blank: 'Blank' };
+
+/* =====================================================================
+   RENDERING
+   Cells are written into ImageData buffers (main, gas, glow), each pushed
+   with one putImageData, then scaled up onto the visible canvas.
+   ===================================================================== */
+const stage = document.getElementById('stage');
+const view = document.getElementById('view');
+const ctx = view.getContext('2d');
+
+function makeLayer(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return { c, x: c.getContext('2d') };
+}
+const mainL = makeLayer(W, H), gasL = makeLayer(W, H), glowL = makeLayer(W, H);
+const glowHalf = makeLayer(W / 2, Math.ceil(H / 2)), glowQuarter = makeLayer(W / 4, Math.ceil(H / 4));
+const mainImg = mainL.x.createImageData(W, H), gasImg = gasL.x.createImageData(W, H), glowImg = glowL.x.createImageData(W, H);
+const pix = new Uint32Array(mainImg.data.buffer);
+const gasPix = new Uint32Array(gasImg.data.buffer);
+const glowPix = new Uint32Array(glowImg.data.buffer);
+
+function pack(r, g, b, a) {
+  r = r < 0 ? 0 : r > 255 ? 255 : r | 0;
+  g = g < 0 ? 0 : g > 255 ? 255 : g | 0;
+  b = b < 0 ? 0 : b > 255 ? 255 : b | 0;
+  a = a < 0 ? 0 : a > 255 ? 255 : a | 0;
+  return ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
+}
+
+// colour lookup: material x jitter -> packed pixel (±8% brightness)
+const lut = new Uint32Array(NMAT * 256);
+for (let m = 0; m < NMAT; m++) {
+  const [r, g, b] = MATS[m].rgb;
+  for (let s = 0; s < 256; s++) {
+    let f = 0.92 + (s / 255) * 0.16, a = 255;
+    if (m === GUNPOWDER) f = 0.72 + (s / 255) * 0.56;   // speckled
+    if (m === GLASS) a = s > 225 ? 160 : 75;             // see-through, with the odd glint
+    if (m === ICE && s > 235) f = 1.15;
+    lut[m * 256 + s] = pack(r * f, g * f, b * f, a);
+  }
+}
+const PLANT_WET = pack(128, 255, 128, 255);
+const ACID_GLOW = pack(60, 220, 40, 70);
+
+let dpr = 1, viewW = 1, viewH = 1, cell = 4, simW = W * 4, simH = H * 4, simX = 0, simY = 0;
+const backdrop = document.createElement('canvas');
+const hudEl = document.getElementById('hud'), badgesEl = document.getElementById('badges');
+
+function fit() {
+  const r = stage.getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  viewW = Math.max(1, r.width);
+  viewH = Math.max(1, r.height);
+  view.width = Math.round(viewW * dpr);
+  view.height = Math.round(viewH * dpr);
+  const pad = viewW < 500 ? 6 : 14;
+  let c = Math.min((viewW - pad * 2) / W, (viewH - pad * 2) / H);
+  // whole device pixels per cell keeps the chunky pixels even, unless that would shrink the tank much
+  const snapped = Math.floor(c * dpr) / dpr;
+  if (snapped >= c * 0.94) c = snapped;
+  cell = Math.max(0.5, c);
+  simW = cell * W; simH = cell * H;
+  simX = Math.round((viewW - simW) / 2 * dpr) / dpr;
+  simY = Math.round((viewH - simH) / 2 * dpr) / dpr;
+  hudEl.style.left = (simX + 12) + 'px'; hudEl.style.top = (simY + 9) + 'px';
+  badgesEl.style.right = (viewW - simX - simW + 10) + 'px'; badgesEl.style.top = (simY + 7) + 'px';
+  buildBackdrop();
+}
+function buildBackdrop() {
+  backdrop.width = Math.max(1, Math.round(simW * dpr));
+  backdrop.height = Math.max(1, Math.round(simH * dpr));
+  const b = backdrop.getContext('2d'), bw = backdrop.width, bh = backdrop.height;
+  const gr = b.createRadialGradient(bw * 0.5, bh * 0.3, 0, bw * 0.5, bh * 0.5, Math.max(bw, bh) * 0.75);
+  gr.addColorStop(0, '#10152b');
+  gr.addColorStop(1, '#05070e');
+  b.fillStyle = gr;
+  b.fillRect(0, 0, bw, bh);
+  b.fillStyle = 'rgba(140, 170, 255, 0.07)';           // faint dot grid every 10 cells
+  const c = cell * dpr, d = Math.max(1, Math.round(dpr * 1.5));
+  for (let y = 10; y < H; y += 10) for (let x = 10; x < W; x += 10) b.fillRect(Math.round(x * c) - (d >> 1), Math.round(y * c) - (d >> 1), d, d);
+}
+
+const depth = new Uint8Array(W);      // liquid cells counted down from the surface, per column
+const wave = new Float32Array(W);     // gentle per-column shimmer on liquids
+const stats = { cells: 0, fire: 0, steam: 0 };
+let frameNo = 0;
+let lurch = 0, lurchV = 0;            // gravity-flip camera lurch (a damped spring)
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function liquidColor(m, i, x, d, surface) {
+  const s = shade[i];
+  if (m === WATER) {
+    if (surface) return pack(118, 188, 255, 255);   // the light line on top of water
+    const f = 1.02 - (d < 28 ? d : 28) * 0.013 + wave[x] + (s - 128) * 0.0006;
+    let r = 34 * f, g = 112 * f, b = 250 * f;
+    if (s === 255) { r += 30; g += 55; b -= 40; }    // dissolved salt or ash
+    return pack(r, g, b, 255);
+  }
+  if (m === OIL) {
+    if (surface) return pack(232, 168, 88, 255);
+    const f = 1 - (d < 20 ? d : 20) * 0.01 + wave[x] * 0.6 + (s - 128) * 0.0006;
+    return pack(150 * f, 92 * f, 34 * f, 255);
+  }
+  if (surface) return pack(200, 255, 150, 255);     // acid
+  const f = 1 - (d < 20 ? d : 20) * 0.012 + wave[x] + (s - 128) * 0.0008;
+  return pack(110 * f, 236 * f, 56 * f, 255);
+}
+
+function render(now, dtMs) {
+  frameNo++;
+  const g = gravity;
+  for (let x = 0; x < W; x++) wave[x] = Math.sin(frameNo * 0.06 + x * 0.33) * 0.045 + Math.sin(frameNo * 0.027 - x * 0.12) * 0.035;
+  gasPix.fill(0);
+  glowPix.fill(0);
+  depth.fill(0);
+  let cells = 0, fires = 0, steams = 0;
+  // walk rows from the "sky" side so liquid depth can be counted from the surface down
+  const y0 = g === 1 ? 0 : H - 1, y1 = g === 1 ? H : -1;
+  for (let y = y0; y !== y1; y += g) {
+    const row = y * W, sky = y - g;
+    for (let x = 0; x < W; x++) {
+      const i = row + x, m = grid[i];
+      if (m === EMPTY) { pix[i] = 0; depth[x] = 0; continue; }
+      cells++;
+      if (KIND[m] === K_LIQUID && m !== LAVA) {
+        const d = depth[x];
+        depth[x] = d < 255 ? d + 1 : 255;
+        let surface = false;
+        if (d === 0) {
+          const sm = sky >= 0 && sky < H ? grid[sky * W + x] : WALL;
+          surface = sm === EMPTY || KIND[sm] === K_GAS;
+        }
+        pix[i] = liquidColor(m, i, x, d, surface);
+        if (m === ACID) glowPix[i] = ACID_GLOW;
+        continue;
+      }
+      depth[x] = 0;
+      switch (m) {
+        case LAVA: {
+          const heat = 1 - life[i] / 255, n = rnd();
+          let f = heat * (0.82 + n * 0.3) + wave[x] * 2.2 * heat;
+          f = f < 0 ? 0 : f > 1 ? 1 : f;
+          pix[i] = (n > 0.992 && heat > 0.5) ? pack(255, 235, 150, 255)
+                 : pack(70 + 185 * f, 14 + 120 * f * f, 8 + 50 * f * f * f, 255);
+          glowPix[i] = pack(255, 70 + 70 * heat, 16, 255 * heat);
+          break;
+        }
+        case FIRE: {                         // flickers between deep orange and pale yellow every frame
+          fires++;
+          const t = rnd(), youth = life[i] > 30 ? 1 : life[i] / 30;
+          pix[i] = pack(255, 70 + 165 * t * (0.55 + 0.45 * youth), 8 + 120 * t * t * youth, 255);
+          glowPix[i] = pack(255, 110 + 90 * t, 30, 235);
+          break;
+        }
+        case EMBER: {
+          const b = life[i] > 14 ? 1 : life[i] / 14;
+          pix[i] = pack(255, 190 + 50 * b, 90 + 100 * b, 255 * b);
+          glowPix[i] = pack(255, 190, 80, 255 * b);
+          break;
+        }
+        case SMOKE: {
+          pix[i] = 0;
+          const a = life[i] > 50 ? 1 : life[i] / 50, f = 0.85 + shade[i] / 255 * 0.3;
+          gasPix[i] = pack(105 * f, 105 * f, 122 * f, 150 * a);
+          break;
+        }
+        case STEAM: {
+          steams++;
+          pix[i] = 0;
+          const a = life[i] > 40 ? 1 : life[i] / 40;
+          gasPix[i] = pack(220, 232, 248, 125 * a);
+          break;
+        }
+        case WOOD: case PLANT: {
+          const L = life[i];
+          if (L >= BURN) {
+            const k = (L - BURN) / 127, t = rnd();
+            pix[i] = pack(200 + 55 * t - 90 * k, 70 + 90 * t * (1 - k), 15 + 20 * t, 255);
+            glowPix[i] = pack(255, 90 + 60 * t, 20, 170 + 60 * t);
+          } else if (m === PLANT && L > 0) pix[i] = PLANT_WET;   // a vine tip carrying water
+          else pix[i] = lut[m * 256 + shade[i]];
+          break;
+        }
+        case SOURCE: {
+          const pulse = 0.72 + 0.28 * Math.sin(frameNo * 0.12 + (x + y) * 0.45);
+          let r = 255, gg = 64, b = 214;
+          if (life[i]) { const c = MATS[life[i]].rgb; r = (r + c[0]) * 0.5; gg = (gg + c[1]) * 0.5; b = (b + c[2]) * 0.5; }
+          pix[i] = pack(r * pulse, gg * pulse, b * pulse, 255);
+          glowPix[i] = pack(r, gg, b, 70);
+          break;
+        }
+        case VOID:
+          pix[i] = rnd() < 0.03 ? pack(170, 100, 255, 255) : lut[VOID * 256 + shade[i]];
+          break;
+        default:
+          pix[i] = lut[m * 256 + shade[i]];
+      }
+    }
+  }
+  stats.cells = cells; stats.fire = fires; stats.steam = steams;
+
+  mainL.x.putImageData(mainImg, 0, 0);
+  gasL.x.putImageData(gasImg, 0, 0);
+  glowL.x.putImageData(glowImg, 0, 0);
+  // blur the glow cheaply: halve it twice, then stretch it back up smoothly
+  glowHalf.x.clearRect(0, 0, glowHalf.c.width, glowHalf.c.height);
+  glowHalf.x.drawImage(glowL.c, 0, 0, glowHalf.c.width, glowHalf.c.height);
+  glowQuarter.x.clearRect(0, 0, glowQuarter.c.width, glowQuarter.c.height);
+  glowQuarter.x.drawImage(glowHalf.c, 0, 0, glowQuarter.c.width, glowQuarter.c.height);
+
+  // camera: explosion shake + gravity lurch
+  const dt = dtMs / 1000;
+  lurchV += (-170 * lurch - 13 * lurchV) * dt;
+  lurch += lurchV * dt;
+  let sx = 0, sy = 0;
+  if (shakeMs > 0) {
+    if (!reduceMotion) {
+      const a = 4 * (shakeMs / 150);
+      sx = (rnd() * 2 - 1) * a; sy = (rnd() * 2 - 1) * a;
+    }
+    shakeMs -= dtMs;
+  }
+  const ox = simX + sx, oy = simY + sy + (reduceMotion ? 0 : lurch);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0, 0, viewW, viewH);
+  ctx.drawImage(backdrop, ox, oy, simW, simH);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(mainL.c, ox, oy, simW, simH);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(gasL.c, ox, oy, simW, simH);           // smoke and steam: soft and translucent
+  ctx.globalCompositeOperation = 'lighter';            // additive halo around hot things
+  ctx.globalAlpha = 0.9;
+  ctx.drawImage(glowQuarter.c, ox, oy, simW, simH);
+  ctx.globalAlpha = 0.55;
+  ctx.drawImage(glowHalf.c, ox, oy, simW, simH);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.strokeStyle = 'rgba(150, 170, 255, 0.14)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(ox - 0.5, oy - 0.5, simW + 1, simH + 1);
+  drawCursor(ox, oy, now);
+}
+
+/* =====================================================================
+   INPUT: painting with mouse, pen or touch
+   ===================================================================== */
+const brush = { size: 4, tool: 'mat', mat: SAND };   // tool: 'mat' | 'erase' | 'heat' | 'cool'
+const pointer = { sx: 0, sy: 0, inside: false, down: false, erasing: false, id: null, lastX: null, lastY: null };
+
+function ringRGB() {
+  const tool = pointer.erasing ? 'erase' : brush.tool;
+  if (tool === 'erase') return '236,230,214';
+  if (tool === 'heat') return '255,122,46';
+  if (tool === 'cool') return '70,200,255';
+  const c = MATS[brush.mat].rgb;
+  return c[0] + c[1] + c[2] < 260 ? '190,195,225' : c.join(',');
+}
+function drawCursor(ox, oy, now) {
+  if (!pointer.inside && !pointer.down) return;
+  const cx = Math.floor((pointer.sx - simX) / cell), cy = Math.floor((pointer.sy - simY) / cell);
+  const px = ox + (cx + 0.5) * cell, py = oy + (cy + 0.5) * cell;
+  const rgb = ringRGB();
+  const wob = pointer.down ? Math.sin(now * 0.018) : 0;   // the ring breathes while painting
+  const r = brush.size * cell * (1 + 0.06 * wob);
+  ctx.beginPath();
+  ctx.arc(px, py, r, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(${rgb},${pointer.down ? 0.1 : 0.05})`;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = `rgba(${rgb},${pointer.down ? 0.65 + 0.25 * wob : 0.55})`;
+  if ((pointer.erasing ? 'erase' : brush.tool) === 'erase') ctx.setLineDash([4, 4]);
+  ctx.shadowColor = `rgba(${rgb},0.8)`;
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.setLineDash([]);
+  ctx.fillStyle = `rgba(${rgb},0.9)`;
+  ctx.fillRect(px - 1, py - 1, 2, 2);
+}
+
+function applyBrush(cx, cy) {
+  const tool = pointer.erasing ? 'erase' : brush.tool;
+  const r = brush.size, r2 = r * r, m = brush.mat;
+  let p = 1;                                             // fill probability per cell, per frame
+  if (tool === 'mat') {
+    const k = KIND[m];
+    if (k === K_POWDER || k === K_LIQUID) p = r <= 1 ? 0.7 : r <= 3 ? 0.35 : 0.16;   // a stream, not a stamp
+    else if (k === K_GAS) p = 0.3;
+  }
+  for (let dy = 1 - r; dy < r; dy++) {
+    const y = cy + dy;
+    if (y < 0 || y >= H) continue;
+    for (let dx = 1 - r; dx < r; dx++) {
+      if (dx * dx + dy * dy >= r2) continue;
+      const x = cx + dx;
+      if (x < 0 || x >= W) continue;
+      const i = y * W + x, cur = grid[i];
+      if (tool === 'mat') {
+        if ((cur === EMPTY || (KIND[cur] === K_GAS && cur !== m)) && rnd() < p) setCell(i, m);
+      } else if (tool === 'erase') {
+        if (cur !== EMPTY) setCell(i, EMPTY);
+      } else if (rnd() < 0.3) {
+        if (tool === 'heat') heatCell(i); else coolCell(i);
+      }
+    }
+  }
+}
+// called once per frame while the pointer is down, so holding still keeps pouring
+function paintStroke() {
+  const cx = Math.floor((pointer.sx - simX) / cell), cy = Math.floor((pointer.sy - simY) / cell);
+  if (pointer.lastX !== null) {
+    const dx = cx - pointer.lastX, dy = cy - pointer.lastY;
+    const steps = Math.max(Math.abs(dx), Math.abs(dy));
+    const stride = Math.max(1, brush.size >> 1);
+    for (let s = stride; s < steps; s += stride) {
+      applyBrush(Math.round(pointer.lastX + dx * s / steps), Math.round(pointer.lastY + dy * s / steps));
+    }
+  }
+  applyBrush(cx, cy);
+  pointer.lastX = cx; pointer.lastY = cy;
+}
+
+function setPointer(e) {
+  const r = view.getBoundingClientRect();
+  pointer.sx = e.clientX - r.left;
+  pointer.sy = e.clientY - r.top;
+}
+view.addEventListener('pointerdown', e => {
+  if (pointer.down) return;                              // ignore extra fingers
+  e.preventDefault();
+  view.setPointerCapture(e.pointerId);
+  pointer.id = e.pointerId;
+  pointer.down = true;
+  pointer.inside = true;
+  pointer.erasing = e.button === 2;
+  pointer.lastX = null;
+  setPointer(e);
+  if (pointer.erasing || brush.tool === 'erase') pushUndo();
+  hideHint();
+  paintStroke();                                         // a quick tap still leaves a mark
+});
+view.addEventListener('pointermove', e => {
+  if (pointer.down && e.pointerId !== pointer.id) return;
+  setPointer(e);
+  pointer.inside = true;
+});
+function endPointer(e) {
+  if (e.pointerId !== pointer.id) return;
+  pointer.down = false;
+  pointer.erasing = false;
+  pointer.id = null;
+  pointer.lastX = null;
+  if (e.pointerType !== 'mouse') pointer.inside = false;
+}
+view.addEventListener('pointerup', endPointer);
+view.addEventListener('pointercancel', endPointer);
+view.addEventListener('pointerleave', () => { if (!pointer.down) pointer.inside = false; });
+view.addEventListener('contextmenu', e => e.preventDefault());
+
+/* =====================================================================
+   AUDIO — off by default; gentle filtered noise only
+   ===================================================================== */
+const sound = { on: false, ctx: null, lastBoom: 0 };
+function initAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  const ac = new AC();
+  const len = ac.sampleRate * 2;
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  const master = ac.createGain();
+  master.gain.value = 0;
+  master.connect(ac.destination);
+  const chain = (...filters) => {
+    const src = ac.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    let node = src;
+    filters.forEach(f => { node.connect(f); node = f; });
+    const g = ac.createGain();
+    g.gain.value = 0;
+    node.connect(g); g.connect(master);
+    src.start(0, Math.random() * 2);
+    return g;
+  };
+  const filt = (type, freq, q) => { const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q; return f; };
+  sound.fireGain = chain(filt('bandpass', 650, 0.6));
+  sound.crackGain = chain(filt('highpass', 2600));
+  sound.hissGain = chain(filt('highpass', 5200), filt('lowpass', 11000));
+  Object.assign(sound, { ctx: ac, buf, master });
+  return true;
+}
+function updateAudio() {
+  const b = booms;
+  booms = 0;
+  if (!sound.on || !sound.ctx) return;
+  const now = sound.ctx.currentTime;
+  const fireLevel = Math.min(1, stats.fire / 600);
+  sound.fireGain.gain.setTargetAtTime(fireLevel * 0.22, now, 0.15);
+  if (stats.fire > 0 && Math.random() < Math.min(0.5, stats.fire / 500)) {   // little crackles
+    const g = sound.crackGain.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(0.02 + Math.random() * 0.07 * fireLevel, now);
+    g.exponentialRampToValueAtTime(0.0001, now + 0.02 + Math.random() * 0.04);
+  }
+  sound.hissGain.gain.setTargetAtTime(Math.min(1, stats.steam / 800) * 0.06, now, 0.3);
+  if (b > 0 && now - sound.lastBoom > 0.09) { sound.lastBoom = now; thump(Math.min(1, 0.45 + b * 0.1)); }
+}
+function noiseBurst(filterType, f0, f1, f2, peak, dur, q) {
+  const ac = sound.ctx, now = ac.currentTime;
+  const src = ac.createBufferSource(); src.buffer = sound.buf;
+  const f = ac.createBiquadFilter(); f.type = filterType; if (q) f.Q.value = q;
+  f.frequency.setValueAtTime(f0, now);
+  f.frequency.exponentialRampToValueAtTime(f1, now + dur * 0.35);
+  f.frequency.exponentialRampToValueAtTime(f2, now + dur);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(peak, now + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  src.connect(f); f.connect(g); g.connect(sound.master);
+  src.start(now, Math.random()); src.stop(now + dur + 0.05);
+}
+function thump(strength) { noiseBurst('lowpass', 500, 160, 50, 0.5 * strength, 0.45); }
+function whoosh() { if (sound.on && sound.ctx) noiseBurst('bandpass', 160, 1300, 110, 0.3, 0.75, 1.2); }
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const paletteEl = $('palette'), infoEl = $('info');
+const playBtn = $('playBtn'), stepBtn = $('stepBtn'), slowBtn = $('slowBtn'), soundBtn = $('soundBtn');
+const gravBtn = $('gravBtn'), undoBtn = $('undoBtn');
+const brushInput = $('brush'), brushVal = $('brushVal');
+const flashEl = $('flash'), arrowEl = $('gravArrow');
+const toastEl = $('toast'), toastMsg = $('toastMsg');
+
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>';
+const ICON_SOUND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+const ICON_SOUND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19.5 6a8.5 8.5 0 010 12"/></svg>';
+
+// little pixel chips made from the real material colours
+function chipImage(id) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 8;
+  const x = c.getContext('2d'), img = x.createImageData(8, 8), p = new Uint32Array(img.data.buffer);
+  for (let i = 0; i < 64; i++) {
+    let col = lut[id * 256 + (Math.random() * 255 | 0)];
+    const t = Math.random();
+    if (id === FIRE) col = pack(255, 80 + 160 * t, 10 + 100 * t * t, 255);
+    else if (id === LAVA) col = pack(190 + 65 * t, 50 + 90 * t * t, 15, 255);
+    else if (id === SMOKE) col = pack(110, 110, 126, 110 + 70 * t);
+    else if (id === STEAM) col = pack(220, 232, 246, 90 + 70 * t);
+    else if (id === SOURCE) col = pack(255 * (0.7 + 0.3 * t), 64, 214 * (0.7 + 0.3 * t), 255);
+    else if (id === VOID && t < 0.1) col = pack(170, 100, 255, 255);
+    p[i] = col;
+  }
+  x.putImageData(img, 0, 0);
+  return c.toDataURL();
+}
+PALETTE.forEach(id => {
+  const m = MATS[id];
+  const b = document.createElement('button');
+  b.className = 'sw';
+  b.dataset.mat = id;
+  b.title = `${m.name}: ${m.hint}`;
+  b.setAttribute('aria-label', m.name);
+  b.style.setProperty('--c', `rgb(${m.rgb.join(',')})`);
+  b.innerHTML = `<span class="chip" style="background-image:url(${chipImage(id)})"></span><span>${m.name}</span>`;
+  b.addEventListener('click', () => selectMaterial(id));
+  b.addEventListener('mouseenter', () => showInfo(id));
+  b.addEventListener('mouseleave', () => showInfo());
+  paletteEl.appendChild(b);
+});
+
+const TOOL_INFO = {
+  erase: '<b>Eraser</b> clears anything, walls included.',
+  heat: '<b>Heat</b> melts ice, boils water, lights wood and wakes up lava.',
+  cool: '<b>Cool</b> freezes water, puts out fire and sets lava to stone.',
+};
+function showInfo(id) {
+  if (id === undefined) {
+    if (brush.tool !== 'mat') { infoEl.innerHTML = TOOL_INFO[brush.tool]; return; }
+    id = brush.mat;
+  }
+  infoEl.innerHTML = `<b>${MATS[id].name}</b> ${MATS[id].hint.charAt(0).toLowerCase() + MATS[id].hint.slice(1)}`;
+}
+function refreshTools() {
+  paletteEl.querySelectorAll('.sw').forEach(b => b.classList.toggle('sel', brush.tool === 'mat' && +b.dataset.mat === brush.mat));
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === brush.tool));
+  showInfo();
+}
+function selectMaterial(id) { brush.tool = 'mat'; brush.mat = id; refreshTools(); }
+function selectTool(t) { brush.tool = brush.tool === t ? 'mat' : t; refreshTools(); }
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => selectTool(b.dataset.tool)));
+
+function setBrush(n) {
+  brush.size = Math.max(1, Math.min(12, n | 0));
+  brushInput.value = brush.size;
+  brushVal.textContent = brush.size;
+  brushInput.style.setProperty('--p', ((brush.size - 1) / 11 * 100) + '%');
+}
+brushInput.addEventListener('input', () => setBrush(+brushInput.value));
+
+function setPaused(p) {
+  paused = p;
+  playBtn.innerHTML = paused ? ICON_PLAY : ICON_PAUSE;
+  playBtn.classList.toggle('on', paused);
+  label(playBtn, paused ? 'Play (Space)' : 'Pause (Space)');
+  $('bPaused').classList.toggle('show', paused);
+}
+function stepOnce() { if (!paused) setPaused(true); tick(); }
+function toggleSlow() {
+  slowmo = !slowmo;
+  slowBtn.classList.toggle('on', slowmo);
+  slowBtn.setAttribute('aria-pressed', String(slowmo));
+  $('bSlow').classList.toggle('show', slowmo);
+}
+function toggleSound() {
+  if (!sound.ctx && !initAudio()) { toast('This browser has no Web Audio support', false); return; }
+  sound.on = !sound.on;
+  if (sound.on) sound.ctx.resume();
+  sound.master.gain.setTargetAtTime(sound.on ? 0.6 : 0, sound.ctx.currentTime, 0.05);
+  soundBtn.innerHTML = sound.on ? ICON_SOUND_ON : ICON_SOUND_OFF;
+  soundBtn.classList.toggle('on', sound.on);
+  label(soundBtn, sound.on ? 'Sound on' : 'Sound off');
+}
+
+function label(el, text) { el.title = text; el.setAttribute('aria-label', text); }
+function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function setGravity(g, dramatic) {
+  gravity = g;
+  gravBtn.classList.toggle('up', g === -1);
+  $('bGrav').classList.toggle('show', g === -1);
+  if (!dramatic) return;
+  shakeMs = 150;
+  lurchV = g * 170;                          // the whole tank lurches toward the new floor
+  flashEl.className = '';
+  void flashEl.offsetWidth;
+  flashEl.className = g === 1 ? 'down' : 'up';
+  arrowEl.classList.toggle('flip', g === -1);
+  restart(arrowEl, 'go');
+  restart(stage, 'jolt');
+  whoosh();
+  for (let i = 0; i < N; i++) {              // wake settled liquids so pools re-level on the new floor
+    const m = grid[i];
+    if (m === WATER || m === OIL || m === ACID) life[i] = 0;
+  }
+}
+function flipGravity() { setGravity(-gravity, true); }
+
+const undoStack = [];
+function pushUndo() {
+  undoStack.push({ grid: grid.slice(), shade: shade.slice(), life: life.slice(), dir: dir.slice(), gravity });
+  if (undoStack.length > 10) undoStack.shift();
+  undoBtn.disabled = false;
+}
+function undo() {
+  const s = undoStack.pop();
+  if (!s) return;
+  grid.set(s.grid); shade.set(s.shade); life.set(s.life); dir.set(s.dir);
+  setGravity(s.gravity, false);
+  undoBtn.disabled = undoStack.length === 0;
+  toast('Undone', false);
+}
+let toastTimer = 0;
+function toast(msg, withUndo) {
+  toastMsg.textContent = msg;
+  $('toastUndo').style.display = withUndo ? '' : 'none';
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), withUndo ? 4000 : 1400);
+}
+function clearScene() { pushUndo(); clearGrid(); toast('Scene cleared', true); }
+function loadPreset(name, undoable = true) {
+  if (undoable) pushUndo();
+  clearGrid();
+  setGravity(1, false);
+  PRESETS[name]();
+  if (undoable) toast(`${PRESET_NAMES[name]} loaded`, true);
+}
+function hideHint() { $('hint').classList.add('gone'); }
+
+playBtn.addEventListener('click', () => setPaused(!paused));
+stepBtn.addEventListener('click', stepOnce);
+slowBtn.addEventListener('click', toggleSlow);
+soundBtn.addEventListener('click', toggleSound);
+gravBtn.addEventListener('click', flipGravity);
+$('clearBtn').addEventListener('click', clearScene);
+undoBtn.addEventListener('click', undo);
+$('toastUndo').addEventListener('click', undo);
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+// buttons let go of focus after a click so Space keeps meaning "pause"
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+
+window.addEventListener('keydown', e => {
+  if (e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); setPaused(!paused); }
+  else if (e.ctrlKey) { if (k === 'z') { e.preventDefault(); undo(); } }
+  else if (k === '.' || k === 'n') stepOnce();
+  else if (k === 'g') flipGravity();
+  else if (k === 'z') undo();
+  else if (k === '[') setBrush(brush.size - 1);
+  else if (k === ']') setBrush(brush.size + 1);
+  else if (k === 'e') selectTool('erase');
+  else if (k === 'h') selectTool('heat');
+  else if (k === 'c') selectTool('cool');
+  else if (k === 'm') toggleSlow();
+});
+
+/* ---------- wordmark: SANDBOX drawn in grains that drop into place ---------- */
+const GLYPHS = {
+  S: ['.###.', '#...#', '#....', '.###.', '....#', '#...#', '.###.'],
+  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'],
+  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+  B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  X: ['#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#'],
+};
+function playLogo() {
+  const c = $('logo'), lx = c.getContext('2d');
+  const img = lx.createImageData(c.width, c.height), p = new Uint32Array(img.data.buffer);
+  const grains = [];
+  [...'SANDBOX'].forEach((ch, li) => GLYPHS[ch].forEach((row, y) => [...row].forEach((v, x) => {
+    if (v !== '#') return;
+    const gx = li * 6 + x, t = gx / c.width, f = 0.88 + Math.random() * 0.24;
+    grains.push({
+      x: gx, ty: y + 1,
+      y: reduceMotion ? y + 1 : -1 - Math.random() * 10 - li * 1.4,
+      v: 0,
+      col: pack((232 + 23 * t) * f, (188 - 80 * t) * f, (104 - 60 * t) * f, 255),
+    });
+  })));
+  const step = () => {
+    p.fill(0);
+    let busy = false;
+    for (const g of grains) {
+      if (g.y < g.ty) { g.v += 0.06; g.y = Math.min(g.ty, g.y + g.v); busy = true; }
+      const yy = Math.floor(g.y);
+      if (yy >= 0 && yy < c.height) p[yy * c.width + g.x] = g.col;
+    }
+    lx.putImageData(img, 0, 0);
+    if (busy) requestAnimationFrame(step);
+  };
+  step();
+}
+$('logo').addEventListener('click', playLogo);
+
+/* =====================================================================
+   MAIN LOOP — fixed-rate simulation, capped work per frame
+   ===================================================================== */
+const fpsEl = $('fps'), cellsEl = $('cells'), simEl = $('simms');
+let last = performance.now(), acc = 0, fps = 60, simMs = 0, hudTimer = 0;
+
+function updateHUD() {
+  const f = Math.round(fps);
+  fpsEl.innerHTML = `<b>${f}</b> fps`;
+  fpsEl.className = f >= 50 ? '' : f >= 35 ? 'warn' : 'bad';
+  cellsEl.innerHTML = `<b>${stats.cells.toLocaleString()}</b> cells`;
+  simEl.innerHTML = `<b>${simMs.toFixed(1)}</b> ms sim`;
+}
+function frame(now) {
+  const dtMs = Math.min(100, now - last);
+  last = now;
+  fps += (1000 / Math.max(1, dtMs) - fps) * 0.08;
+  if (pointer.down) paintStroke();
+  const t0 = performance.now();
+  if (!paused) {
+    acc += dtMs / 1000 * TUNE.ticksPerSecond * (slowmo ? TUNE.slowmo : 1);
+    let n = 0;
+    while (acc >= 1 && n < TUNE.maxTicksPerFrame) {
+      tick();
+      acc -= 1;
+      n++;
+      if (performance.now() - t0 > 10) break;   // running long: draw now, catch up later
+    }
+    if (acc > 2) acc = 0;                        // drop the backlog instead of spiralling
+  }
+  simMs += (performance.now() - t0 - simMs) * 0.1;
+  render(now, dtMs);
+  updateAudio();
+  hudTimer -= dtMs;
+  if (hudTimer <= 0) { hudTimer = 250; updateHUD(); }
+  requestAnimationFrame(frame);
+}
+
+// a small console API for tinkering
+window.sandbox = {
+  W, H, grid, life, TUNE, stats, MATS,
+  ids: { EMPTY, WALL, SAND, GUNPOWDER, SALT, ASH, WATER, OIL, LAVA, ACID, STONE, WOOD, GLASS, ICE, PLANT, FIRE, SMOKE, STEAM, EMBER, SOURCE, VOID },
+  tick, put, rect, disc, clearGrid, loadPreset, setPaused, flipGravity,
+  get gravity() { return gravity; },
+  get shakeMs() { return shakeMs; },
+};
+
+new ResizeObserver(fit).observe(stage);
+window.addEventListener('resize', fit);
+fit();
+setBrush(4);
+setPaused(false);
+soundBtn.innerHTML = ICON_SOUND_OFF;
+label(soundBtn, 'Sound off');
+if (window.matchMedia('(hover: none)').matches) $('hint').textContent = 'Drag to pour.';
+selectMaterial(SAND);
+loadPreset('volcano', false);
+playLogo();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
